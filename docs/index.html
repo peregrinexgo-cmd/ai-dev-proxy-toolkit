@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Dev Proxy Toolkit — Linux CLI、Docker、Windows TUN 与 Mihomo/sing-box 分流排障工具集</title>
+  <meta name="description" content="开源开发者网络排障工具集：包含 Linux/NAS 终端与 Docker 代理切换脚本、Mihomo (Clash Verge/FlClash) 与 sing-box AI/RDP 分流规则模板，以及 Windows 10/11 TUN 与公司内网冲突只读诊断脚本。">
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --ink:#e2e8f0; --muted:#94a3b8; --acc:#38bdf8; --border:#334155; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    .wrap { max-width:900px; margin:0 auto; padding:40px 20px 72px; }
+    h1 { font-size:clamp(26px,4vw,36px); line-height:1.25; margin:0 0 12px; }
+    h2 { font-size:21px; margin:34px 0 12px; padding-top:16px; border-top:1px solid var(--border); }
+    p, li { color:var(--muted); }
+    strong, b { color:var(--ink); }
+    a { color:var(--acc); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .lead { font-size:16px; color:#cbd5e1; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:20px 0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
+    .card h3 { margin:0 0 6px; font-size:16px; color:var(--ink); }
+    pre { background:#020617; border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#e2e8f0; }
+    code { font:0.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#1e293b; padding:2px 6px; border-radius:5px; color:#f8fafc; }
+    pre code { background:none; padding:0; }
+    ul { padding-left:20px; }
+    footer { margin-top:48px; padding-top:18px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>AI Dev Proxy Toolkit</h1>
+    <p class="lead">面向开发者与运维人员的开源网络排障工具集：解决 <b>Linux / NAS 终端与 Docker 镜像拉取</b>、<b>Windows 10/11 TUN 模式与公司内网 / RDP 3389 冲突</b>，以及 <b>ChatGPT / Claude / Cursor / Gemini</b> 分流规则维护问题。</p>
+
+    <div class="grid">
+      <section class="card">
+        <h3><code>linux/proxy-toggle.sh</code></h3>
+        <p>一键开关当前 Shell 与 Git 代理环境变量，实测 GitHub / Docker Hub TTFB，并生成不干扰 SSH 的 <code>dockerd</code> systemd 代理配置。</p>
+      </section>
+      <section class="card">
+        <h3><code>rules/mihomo-ai-and-rdp.yaml</code></h3>
+        <p>适用于 Clash Verge Rev / FlClash 的规则覆写模板：私网段、3389 远程桌面与国内开发镜像源直连，AI 域名走非香港节点组。</p>
+      </section>
+      <section class="card">
+        <h3><code>rules/singbox-dev-ruleset.json</code></h3>
+        <p>适用于 sing-box / v2rayN 的路由分流片段，隔离 AI 工具出口并防止远程桌面与局域网断流。</p>
+      </section>
+      <section class="card">
+        <h3><code>windows/check-tun-rdp.ps1</code></h3>
+        <p>Windows 10/11 纯只读诊断脚本：检查活跃虚拟网卡、默认路由跃点、WinINET 残留代理及冲突企业 VPN 进程。</p>
+      </section>
+    </div>
+
+    <h2>1. Linux / NAS 终端与 Docker 代理速用</h2>
+    <pre><code># 为当前终端与 Git 启用本地代理（不改默认路由，不断开 SSH）
+source ./linux/proxy-toggle.sh on http://127.0.0.1:7890
+
+# 检测 GitHub / Docker Registry 连通性与 TTFB
+./linux/proxy-toggle.sh status
+
+# 生成 dockerd 守护进程代理配置片段
+./linux/proxy-toggle.sh docker-snippet http://127.0.0.1:7890</code></pre>
+
+    <h2>2. Windows 10/11 TUN 与远程桌面（3389）冲突排查</h2>
+    <pre><code>powershell -ExecutionPolicy Bypass -File .\windows\check-tun-rdp.ps1</code></pre>
+    <p>如果检测到同时运行了企业 SSL VPN（如 EasyConnect、AnyConnect、GlobalProtect）与第三方 TUN 客户端，建议避免两块虚拟网卡同时写入 <code>0.0.0.0/0</code> 默认路由，或在规则中显式将 <code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code> 及 <code>DST-PORT,3389</code> 设为 <code>DIRECT</code>。</p>
+
+    <h2>3. 详细排障与延伸技术文档</h2>
+    <ul>
+      <li><a href="https://www.gsldvpn.com/guides/ai-tools-network.html">ChatGPT / Claude / Cursor / Gemini 连接超时、地区限制与防风控排障指南</a> — 覆盖 IDE 关闭 HTTP/2、避开受限地区及流式断连定位。</li>
+      <li><a href="https://www.gsldvpn.com/guides/windows-remote-work.html">Windows 10/11 TUN 模式与公司内网、远程桌面（RDP）分流不冲突指南</a> — 详解私网路由、内部 DNS 冲突与系统代理残留清理。</li>
+      <li><a href="https://www.gsldvpn.com/guides/linux-cli-proxy.html">Ubuntu / Debian / NAS 服务器命令行代理与 Docker 加速配置指南</a> — 保护 SSH 不断连的本机代理实践。</li>
+      <li><a href="https://www.gsldvpn.com/guides/chatgpt-ai-for-beginners.html">零基础非技术用户电脑与手机使用正版 AI 工具快速上手指南</a> — 面向非开发者的简明入门参考。</li>
+      <li><a href="https://www.gsldvpn.com/">开箱即用多平台免配置客户端参考</a> — 如果不想手工维护 Mihomo / sing-box 分流规则与节点更新。</li>
+    </ul>
+
+    <footer>
+      MIT License · ai-dev-proxy-toolkit · Pure static documentation page for GitHub Pages.
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Mihomo (Clash Meta) / Clash Verge Rev / FlClash Override Template
+# Purpose:
+#   1. Keep corporate LAN, RFC1918 private networks, RDP (TCP/UDP 3389), and CN dev mirrors DIRECT
+#   2. Route AI coding/chat platforms (OpenAI / Anthropic / Cursor / Gemini) to a dedicated non-HK policy group
+#   3. Avoid DNS leaks and SSH/RDP session drops when TUN mode is enabled
+
+tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+  route-exclude-address:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "*.internal"
+    - "*.corp"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "time.*.com"
+    - "ntp.*.com"
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+
+# Prepend these rules above your existing subscription rules
+rules:
+  # 1. Corporate LAN, Private Subnets & Windows Remote Desktop (RDP 3389)
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - DST-PORT,3389,DIRECT
+  - PROCESS-NAME,mstsc.exe,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,internal,DIRECT
+
+  # 2. Domestic Developer Mirrors (keep high-speed local download)
+  - DOMAIN-SUFFIX,npmmirror.com,DIRECT
+  - DOMAIN-SUFFIX,tuna.tsinghua.edu.cn,DIRECT
+  - DOMAIN-SUFFIX,mirrors.aliyun.com,DIRECT
+  - DOMAIN-SUFFIX,mirrors.ustc.edu.cn,DIRECT
+
+  # 3. AI Coding & Chat Platforms (bind "AI-Clean" group to US / JP / SG nodes, NEVER HK)
+  - DOMAIN-SUFFIX,openai.com,AI-Clean
+  - DOMAIN-SUFFIX,chatgpt.com,AI-Clean
+  - DOMAIN-SUFFIX,oaistatic.com,AI-Clean
+  - DOMAIN-SUFFIX,oaiusercontent.com,AI-Clean
+  - DOMAIN-SUFFIX,anthropic.com,AI-Clean
+  - DOMAIN-SUFFIX,claude.ai,AI-Clean
+  - DOMAIN-SUFFIX,cursor.sh,AI-Clean
+  - DOMAIN-SUFFIX,cursor.com,AI-Clean
+  - DOMAIN-SUFFIX,gemini.google.com,AI-Clean
+  - DOMAIN-SUFFIX,aistudio.google.com,AI-Clean
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,AI-Clean
+  - DOMAIN-SUFFIX,githubcopilot.com,AI-Clean
